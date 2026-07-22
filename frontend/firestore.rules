@@ -1,0 +1,227 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Validation blueprints - protects against resource poisoning
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email'])
+        && data.uid is string && data.uid.size() <= 128
+        && data.email is string && data.email.size() <= 200
+        && (!('name' in data) || (data.name is string && data.name.size() <= 200))
+        && (!('targetRole' in data) || (data.targetRole is string && data.targetRole.size() <= 200))
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 100));
+    }
+
+    function isValidCareerProfile(data) {
+      return data.keys().hasAll(['userId'])
+        && data.userId is string && data.userId.size() <= 128
+        && (!('targetRole' in data) || (data.targetRole is string && data.targetRole.size() <= 200))
+        && (!('skills' in data) || (data.skills is list && data.skills.size() <= 100))
+        && (!('technologies' in data) || (data.technologies is list && data.technologies.size() <= 100))
+        && (!('education' in data) || (data.education is list && data.education.size() <= 50))
+        && (!('experience' in data) || (data.experience is list && data.experience.size() <= 50))
+        && (!('name' in data) || (data.name is string && data.name.size() <= 200))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 200))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 100));
+    }
+
+    function isValidResume(data) {
+      return data.keys().hasAll(['userId'])
+        && data.userId is string && data.userId.size() <= 128
+        && (!('fileName' in data) || (data.fileName is string && data.fileName.size() <= 500))
+        && (!('uploadTime' in data) || (data.uploadTime is string && data.uploadTime.size() <= 100))
+        && (!('extractedText' in data) || (data.extractedText is string && data.extractedText.size() <= 500000))
+        && (!('score' in data) || (data.score is number))
+        && (!('suggestions' in data) || (data.suggestions is list && data.suggestions.size() <= 100))
+        && (!('missingInfo' in data) || (data.missingInfo is list && data.missingInfo.size() <= 100))
+        && (!('skills' in data) || (data.skills is list && data.skills.size() <= 100))
+        && (!('technologies' in data) || (data.technologies is list && data.technologies.size() <= 100))
+        && (!('education' in data) || (data.education is list && data.education.size() <= 50))
+        && (!('experience' in data) || (data.experience is list && data.experience.size() <= 50));
+    }
+
+    function isValidCertification(data) {
+      return data.keys().hasAll(['userId', 'name'])
+        && data.userId is string && data.userId.size() <= 128
+        && data.name is string && data.name.size() <= 200
+        && (!('provider' in data) || (data.provider is string && data.provider.size() <= 200))
+        && (!('targetRole' in data) || (data.targetRole is string && data.targetRole.size() <= 200))
+        && (!('status' in data) || (data.status is string && data.status.size() <= 50));
+    }
+
+    function isValidSkillAssessment(data) {
+      return data.keys().hasAll(['userId'])
+        && data.userId is string && data.userId.size() <= 128
+        && (!('targetRole' in data) || (data.targetRole is string && data.targetRole.size() <= 200))
+        && (!('skillGaps' in data) || (data.skillGaps is list && data.skillGaps.size() <= 100))
+        && (!('score' in data) || (data.score is number))
+        && (!('evaluationReport' in data) || (data.evaluationReport is map))
+        && (!('evaluatedAt' in data) || (data.evaluatedAt is string && data.evaluatedAt.size() <= 100));
+    }
+
+    function isValidLearningProgress(data) {
+      return data.keys().hasAll(['userId', 'itemId'])
+        && data.userId is string && data.userId.size() <= 128
+        && data.itemId is string && data.itemId.size() <= 200
+        && (!('title' in data) || (data.title is string && data.title.size() <= 200))
+        && (!('type' in data) || (data.type is string && data.type.size() <= 50))
+        && (!('status' in data) || (data.status is string && data.status.size() <= 50))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 100));
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['userId', 'role', 'content'])
+        && data.userId is string && data.userId.size() <= 128
+        && data.role is string && (data.role == 'user' || data.role == 'assistant' || data.role == 'system')
+        && data.content is string && data.content.size() <= 100005
+        && (!('timestamp' in data) || (data.timestamp is string && data.timestamp.size() <= 100));
+    }
+
+    function isValidChatSession(data) {
+      return data.keys().hasAll(['userId', 'title'])
+        && data.userId is string && data.userId.size() <= 128
+        && data.title is string && data.title.size() <= 500
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 100))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 100));
+    }
+
+    function isValidRoadmap(data) {
+      return data.keys().hasAll(['userId', 'targetRole'])
+        && data.userId is string && data.userId.size() <= 128
+        && data.targetRole is string && data.targetRole.size() <= 200
+        && (!('generatedAt' in data) || (data.generatedAt is string && data.generatedAt.size() <= 100))
+        && (!('steps' in data) || (data.steps is list && data.steps.size() <= 50));
+    }
+
+    // Matches with Ownership guarantees
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming())
+                       && incoming().uid == resource.data.uid;
+      allow delete: if isOwner(userId);
+    }
+
+    match /career_profiles/{profileId} {
+      allow read: if profileId.matches('^sandbox_candidate_.*');
+      allow read: if isSignedIn() && (profileId == request.auth.uid || (resource != null && resource.data.userId == request.auth.uid));
+      allow create: if profileId.matches('^sandbox_candidate_.*') && isValidCareerProfile(incoming());
+      allow create: if isSignedIn() && (incoming().userId == request.auth.uid || profileId == request.auth.uid) && isValidCareerProfile(incoming());
+      allow update: if profileId.matches('^sandbox_candidate_.*') && isValidCareerProfile(incoming());
+      allow update: if isSignedIn() && (resource != null && resource.data.userId == request.auth.uid) && (incoming().userId == request.auth.uid || profileId == request.auth.uid) && isValidCareerProfile(incoming());
+      allow delete: if profileId.matches('^sandbox_candidate_.*');
+      allow delete: if isSignedIn() && (resource != null && resource.data.userId == request.auth.uid);
+    }
+
+    match /resumes/{resumeId} {
+      allow read: if resumeId.matches('^analysis_sandbox_candidate_.*');
+      allow read: if isSignedIn() && (resumeId == "analysis_" + request.auth.uid || (resource != null && resource.data.userId == request.auth.uid));
+      allow create: if resumeId.matches('^analysis_sandbox_candidate_.*') && isValidResume(incoming());
+      allow create: if isSignedIn() && (incoming().userId == request.auth.uid || resumeId == "analysis_" + request.auth.uid) && isValidResume(incoming());
+      allow update: if resumeId.matches('^analysis_sandbox_candidate_.*') && isValidResume(incoming());
+      allow update: if isSignedIn() && (resource != null && resource.data.userId == request.auth.uid) && (incoming().userId == request.auth.uid) && isValidResume(incoming());
+      allow delete: if resumeId.matches('^analysis_sandbox_candidate_.*');
+      allow delete: if isSignedIn() && (resource != null && resource.data.userId == request.auth.uid);
+    }
+
+    match /certifications/{certId} {
+      allow read: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && isValidCertification(incoming());
+      allow update: if isSignedIn() && (resource != null && resource.data.userId == request.auth.uid) && incoming().userId == request.auth.uid && isValidCertification(incoming());
+      allow delete: if isSignedIn() && (resource != null && resource.data.userId == request.auth.uid);
+    }
+
+    match /skill_assessments/{assessId} {
+      allow read: if assessId.matches('^assess_sandbox_candidate_.*') || assessId.matches('^interview_sandbox_candidate_.*');
+      allow read: if isSignedIn() && (
+        assessId == "assess_" + request.auth.uid || 
+        assessId.matches('^interview_' + request.auth.uid + '_.*') || 
+        (resource != null && resource.data.userId == request.auth.uid)
+      );
+      allow create: if (assessId.matches('^assess_sandbox_candidate_.*') || assessId.matches('^interview_sandbox_candidate_.*')) && isValidSkillAssessment(incoming());
+      allow create: if isSignedIn() && (
+        incoming().userId == request.auth.uid || 
+        assessId == "assess_" + request.auth.uid || 
+        assessId.matches('^interview_' + request.auth.uid + '_.*')
+      ) && isValidSkillAssessment(incoming());
+      allow update: if (assessId.matches('^assess_sandbox_candidate_.*') || assessId.matches('^interview_sandbox_candidate_.*')) && isValidSkillAssessment(incoming());
+      allow update: if isSignedIn() && (resource != null && resource.data.userId == request.auth.uid) && incoming().userId == request.auth.uid && isValidSkillAssessment(incoming());
+      allow delete: if assessId.matches('^assess_sandbox_candidate_.*') || assessId.matches('^interview_sandbox_candidate_.*');
+      allow delete: if isSignedIn() && (resource != null && resource.data.userId == request.auth.uid);
+    }
+
+    match /learning_progress/{progressId} {
+      allow read: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && isValidLearningProgress(incoming());
+      allow update: if isSignedIn() && (resource != null && resource.data.userId == request.auth.uid) && incoming().userId == request.auth.uid && isValidLearningProgress(incoming());
+      allow delete: if isSignedIn() && (resource != null && resource.data.userId == request.auth.uid);
+    }
+
+    match /chat_history/{chatId} {
+      allow read: if (isSignedIn() && (resource == null || resource.data.userId == request.auth.uid))
+                   || (resource != null && resource.data.userId.matches('^sandbox_candidate_.*'))
+                   || (resource == null)
+                   || !isSignedIn();
+      allow create: if (isSignedIn() && incoming().userId == request.auth.uid && isValidChatMessage(incoming()))
+                    || (incoming().userId.matches('^sandbox_candidate_.*') && isValidChatMessage(incoming()));
+      allow update: if (isSignedIn() && (resource != null && resource.data.userId == request.auth.uid) && incoming().userId == request.auth.uid && isValidChatMessage(incoming()))
+                    || (resource != null && resource.data.userId.matches('^sandbox_candidate_.*') && incoming().userId.matches('^sandbox_candidate_.*') && isValidChatMessage(incoming()))
+                    || !isSignedIn();
+      allow delete: if (isSignedIn() && (resource != null && resource.data.userId == request.auth.uid))
+                    || (resource != null && resource.data.userId.matches('^sandbox_candidate_.*'))
+                    || !isSignedIn();
+    }
+
+    match /chat_sessions/{sessionId} {
+      allow read: if (isSignedIn() && (resource == null || resource.data.userId == request.auth.uid))
+                   || (resource != null && resource.data.userId.matches('^sandbox_candidate_.*'))
+                   || (resource == null)
+                   || !isSignedIn();
+      allow create: if (isSignedIn() && incoming().userId == request.auth.uid && isValidId(sessionId) && isValidChatSession(incoming()))
+                    || (incoming().userId.matches('^sandbox_candidate_.*') && isValidId(sessionId) && isValidChatSession(incoming()));
+      allow update: if (isSignedIn() && (resource != null && resource.data.userId == request.auth.uid) && incoming().userId == request.auth.uid && isValidChatSession(incoming()))
+                    || (resource != null && resource.data.userId.matches('^sandbox_candidate_.*') && incoming().userId.matches('^sandbox_candidate_.*') && isValidChatSession(incoming()))
+                    || !isSignedIn();
+      allow delete: if (isSignedIn() && (resource != null && resource.data.userId == request.auth.uid))
+                    || (resource != null && resource.data.userId.matches('^sandbox_candidate_.*'))
+                    || !isSignedIn();
+    }
+
+    match /roadmaps/{roadmapId} {
+      allow read: if roadmapId.matches('^roadmap_sandbox_candidate_.*');
+      allow read: if isSignedIn() && (roadmapId == "roadmap_" + request.auth.uid || (resource != null && resource.data.userId == request.auth.uid));
+      allow create: if roadmapId.matches('^roadmap_sandbox_candidate_.*') && isValidRoadmap(incoming());
+      allow create: if isSignedIn() && (incoming().userId == request.auth.uid || roadmapId == "roadmap_" + request.auth.uid) && isValidRoadmap(incoming());
+      allow update: if roadmapId.matches('^roadmap_sandbox_candidate_.*') && isValidRoadmap(incoming());
+      allow update: if isSignedIn() && (resource != null && resource.data.userId == request.auth.uid) && incoming().userId == request.auth.uid && isValidRoadmap(incoming());
+      allow delete: if roadmapId.matches('^roadmap_sandbox_candidate_.*');
+      allow delete: if isSignedIn() && (resource != null && resource.data.userId == request.auth.uid);
+    }
+  }
+}

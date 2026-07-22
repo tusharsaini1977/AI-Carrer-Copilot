@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile basic authentication data",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "name": { "type": "string" },
+        "targetRole": { "type": "string" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["uid", "email"]
+    },
+    "CareerProfile": {
+      "title": "Career Profile",
+      "description": "Extracted and synthesized career information",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetRole": { "type": "string" },
+        "skills": { "type": "array" },
+        "technologies": { "type": "array" },
+        "education": { "type": "array" },
+        "experience": { "type": "array" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId"]
+    },
+    "Resume": {
+      "title": "Resume",
+      "description": "Information about uploaded resumes",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "fileName": { "type": "string" },
+        "uploadTime": { "type": "string" },
+        "extractedText": { "type": "string" },
+        "score": { "type": "number" },
+        "suggestions": { "type": "array" },
+        "missingInfo": { "type": "array" }
+      },
+      "required": ["userId"]
+    },
+    "Certification": {
+      "title": "Certification",
+      "description": "Recommended certifications for target role",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "provider": { "type": "string" },
+        "targetRole": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["userId", "name"]
+    },
+    "SkillAssessment": {
+      "title": "Skill Assessment",
+      "description": "Analysis of skill gap",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetRole": { "type": "string" },
+        "skillGaps": { "type": "array" },
+        "score": { "type": "number" },
+        "evaluatedAt": { "type": "string" }
+      },
+      "required": ["userId"]
+    },
+    "LearningProgress": {
+      "title": "Learning Progress",
+      "description": "User progress through roadmap items or topics",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "itemId": { "type": "string" },
+        "title": { "type": "string" },
+        "type": { "type": "string" },
+        "status": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId", "itemId"]
+    },
+    "ChatMessage": {
+      "title": "Chat Message",
+      "description": "Message between user and Career Coach",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string" },
+        "content": { "type": "string" },
+        "sessionId": { "type": "string" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["userId", "role", "content"]
+    },
+    "ChatSession": {
+      "title": "Chat Session",
+      "description": "Historical chat session metadata grouping messages",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["userId", "title"]
+    },
+    "Roadmap": {
+      "title": "Career Roadmap",
+      "description": "Personalized steps to transition into target role",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "targetRole": { "type": "string" },
+        "generatedAt": { "type": "string" },
+        "steps": { "type": "array" }
+      },
+      "required": ["userId", "targetRole"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User profile metadata"
+    },
+    "career_profiles/{userId}": {
+      "schema": "CareerProfile",
+      "description": "Skill profile"
+    },
+    "resumes/{resumeId}": {
+      "schema": "Resume",
+      "description": "Uploaded resume data"
+    },
+    "certifications/{certId}": {
+      "schema": "Certification",
+      "description": "Certification list"
+    },
+    "skill_assessments/{assessId}": {
+      "schema": "SkillAssessment",
+      "description": "Details of skill gap analyses"
+    },
+    "learning_progress/{progressId}": {
+      "schema": "LearningProgress",
+      "description": "Roadmap item progress"
+    },
+    "chat_sessions/{sessionId}": {
+      "schema": "ChatSession",
+      "description": "Historical chat session headers"
+    },
+    "chat_history/{chatId}": {
+      "schema": "ChatMessage",
+      "description": "Historical coach interactions"
+    },
+    "roadmaps/{roadmapId}": {
+      "schema": "Roadmap",
+      "description": "Learning path details"
+    }
+  }
+}
